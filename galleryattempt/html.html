@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Curated Goods — Filterable Gallery</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: #f1efe9;
+    font-family: 'Work Sans', system-ui, sans-serif;
+  }
+
+  .fg-root {
+    --ink: #23231f;
+    --muted: #8c8878;
+    --line: #ddd9cf;
+    --paper: #fafaf7;
+    --card: #ffffff;
+    --accent: #6b4226;
+    --accent-soft: #6b422614;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 1.75rem 1.25rem 2.5rem;
+    border-radius: 12px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .fg-header { margin-bottom: 1.5rem; }
+  .fg-header h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem);
+    margin: 0 0 0.25rem;
+    letter-spacing: -0.01em;
+  }
+  .fg-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .fg-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1rem;
+  }
+
+  .fg-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem 0.5rem 1.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease, border-color 0.18s ease;
+  }
+  .fg-chip-hole {
+    position: absolute;
+    left: 0.55rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--muted);
+    background: var(--paper);
+  }
+  .fg-chip:hover { border-color: var(--accent); }
+  .fg-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .fg-chip.is-active {
+    filter: grayscale(1);
+    transform: scale(0.9);
+    opacity: 0.8;
+    border-color: var(--muted);
+  }
+
+  .fg-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: auto;
+    padding: 0.5rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.18s ease, opacity 0.18s ease;
+  }
+  .fg-clear:hover:not(:disabled) { background: var(--accent-soft); }
+  .fg-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .fg-clear:disabled { color: var(--muted); opacity: 0.5; cursor: not-allowed; }
+
+  .fg-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin: 0 0 1rem;
+  }
+
+  .fg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 1.1rem;
+  }
+
+  .fg-card {
+    display: block;
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  @media (hover: hover) {
+    .fg-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px -12px rgba(35, 35, 31, 0.25);
+    }
+  }
+  .fg-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .fg-card-art {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+  .fg-card-art img { width: 100%; height: 100%; object-fit: cover; }
+
+  .fg-card-body { padding: 0.85rem 1rem 1rem; }
+  .fg-card-title { font-size: 0.95rem; font-weight: 500; margin: 0; }
+
+  .fg-empty {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fg-chip, .fg-clear, .fg-card { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="fg-root">
+  <div class="fg-header">
+    <h2>Curated Goods</h2>
+    <p>Filter by category — tap an icon to narrow the shelf.</p>
+  </div>
+
+  <div class="fg-filterbar" id="fg-filterbar"></div>
+  <p class="fg-count" id="fg-count"></p>
+  <div class="fg-grid" id="fg-grid"></div>
+  <div class="fg-empty" id="fg-empty" hidden>No pieces match yet — try clearing a filter.</div>
+</div>
+</body>
+</html>
